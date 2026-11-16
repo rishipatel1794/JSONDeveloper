@@ -36,6 +36,9 @@ export const productConfig = {
 
     githubUrl: process.env.NEXT_PUBLIC_GITHUB_URL ?? "",
 
+    // Empty until a real "ca-pub-..." id is set — every call site treats "" as "ads not configured".
+    adsenseClientId: process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID ?? "",
+
 	mode,
 	isProduction: mode === "production",
 } as const;

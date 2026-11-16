@@ -1,0 +1,5 @@
+# This file is required by Google AdSense once your account is approved and you have a real
+# publisher ID. Get your exact line from: AdSense dashboard > Sites > this site > "View ads.txt
+# snippet", then uncomment and replace the placeholder below (pub-0000000000000000 is NOT a real ID).
+#
+google.com, pub-2467739298336714, DIRECT, f08c47fec0942fa0

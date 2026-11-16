@@ -6,7 +6,7 @@ import { createPageMetadata } from "@/lib/seo";
 import { ToolPageHeader } from "@/components/tools/shared/ToolPageHeader";
 
 const CONTACT_EMAIL = "rishipatel1794@gmail.com";
-const LAST_UPDATED = "August 31, 2026";
+const LAST_UPDATED = "November 3, 2026";
 
 export const metadata = createPageMetadata({
 	title: "Privacy Policy",
@@ -28,9 +28,17 @@ const SECTIONS = [
 		body: "Some tools save small amounts of data locally in your browser, using localStorage or IndexedDB, so your work survives a page refresh — for example, the API Client's saved requests, or the Timestamp Converter's recent history. This data lives only in your browser, is never transmitted anywhere, and can be cleared at any time from your browser's site settings.",
 	},
 	{
-		title: "Cookies and analytics",
-		body: "This site does not use cookies, and it does not run any third-party analytics, advertising, or tracking scripts. Your usage of these tools isn't monitored.",
+		title: "Analytics",
+		body: "This site does not run any analytics or tracking scripts, and your usage of these tools isn't monitored.",
 	},
+	...(productConfig.adsenseClientId
+		? [
+				{
+					title: "Advertising",
+					body: `${productConfig.name} shows ads served by Google AdSense to help cover the cost of running these tools for free. AdSense may set cookies and use your device's advertising identifiers to measure ad performance and, if you allow it, personalize which ads you see. It does this independently of the tools on this page — pasting JSON into the formatter, for instance, has nothing to do with how ads are chosen. The first time you visit, a banner lets you choose "Accept" (personalized ads) or "Non-personalized only"; you can change that choice anytime via "Cookie preferences" in the footer. Google explains what it collects and how to opt out more broadly at https://adssettings.google.com and https://policies.google.com/technologies/partner-sites.`,
+				},
+			]
+		: []),
 	{
 		title: "Server logs",
 		body: "Like any web server, the hosting infrastructure may generate standard, short-lived technical logs (e.g. IP address and timestamp) for security and abuse prevention. These are operational logs, not analytics, and are not used to identify individual users or their activity.",

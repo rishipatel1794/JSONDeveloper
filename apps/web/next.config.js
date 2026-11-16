@@ -27,9 +27,18 @@ function getOrigin(value) {
 	}
 }
 
+// This policy only ever applies to `next dev`/`next start` — the production build uses
+// `output: "export"`, for which Next's `headers()` is a documented no-op (see src/index.js, the
+// Worker that actually serves responses in prod and currently sets no CSP of its own). It's still
+// worth keeping accurate so ads aren't silently broken for anyone testing against the dev server.
+const adsEnabled = Boolean(process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID);
+const adScriptSrc = adsEnabled ? " https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net" : "";
+const adConnectSrc = adsEnabled ? " https://*.googlesyndication.com https://*.doubleclick.net https://*.google.com" : "";
+const adImgSrc = adsEnabled ? " https://*.googlesyndication.com https://*.doubleclick.net" : "";
+
 const scriptSrc = isDevRuntime
-	? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net"
-	: "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net";
+	? `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net${adScriptSrc}`
+	: `script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net${adScriptSrc}`;
 
 // The API Client calls localhost/127.0.0.1 targets directly from the browser (a remote proxy can
 // never reach them) — allowed on any port since a local dev server's port varies per user/project.
@@ -45,10 +54,13 @@ const contentSecurityPolicy = [
 	"form-action 'self'",
 	scriptSrc,
 	"style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
-	"img-src 'self' data: blob:",
+	`img-src 'self' data: blob:${adImgSrc}`,
 	"font-src 'self' data:",
-	`connect-src ${connectSrc}`,
+	`connect-src ${connectSrc}${adConnectSrc}`,
 	"worker-src 'self' blob:",
+	// Ad creatives render inside a Google-served iframe, which is subject to Google's own CSP, not
+	// this one — this directive only controls whether THIS page may embed that iframe at all.
+	...(adsEnabled ? ["frame-src https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com"] : []),
 ].join("; ");
 
 const nextConfig = {

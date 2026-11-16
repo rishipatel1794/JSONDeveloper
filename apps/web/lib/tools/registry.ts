@@ -29,6 +29,8 @@ export interface CategoryDefinition {
 	slug: CategorySlug;
 	name: string;
 	description: string;
+	/** A few sentences of real, category-specific context shown on the category's own page — not a restatement of `description`. */
+	longDescription: string;
 	icon: LucideIcon;
 }
 
@@ -53,42 +55,56 @@ export const categories: CategoryDefinition[] = [
 		slug: "json",
 		name: "JSON",
 		description: "Format, validate, and transform JSON data.",
+		longDescription:
+			"JSON is the data format behind most APIs, config files, and log entries, but it's unforgiving about syntax and easy to misread when it's minified or deeply nested. These tools cover the full lifecycle: format and validate raw JSON, visualize it as a tree or graph, convert it into CSV for a spreadsheet, or generate TypeScript, Python, PHP, or Java types directly from a sample payload so your code matches the data's actual shape.",
 		icon: Braces,
 	},
 	{
 		slug: "api",
 		name: "API",
 		description: "Decode tokens, generate requests, and inspect responses.",
+		longDescription:
+			"Working with an API usually means moving between a few different representations of the same request — a curl command to share with a teammate, a JWT to decode and check the claims on, an HTTP status code to look up, and the raw JSON response to pretty-print. These tools handle each of those steps without needing a full API testing suite installed.",
 		icon: KeyRound,
 	},
 	{
 		slug: "regex",
 		name: "Regex",
 		description: "Test, generate, and understand regular expressions.",
+		longDescription:
+			"Regular expressions are compact enough to be genuinely hard to read back, including your own from a few months ago. Test a pattern against real sample text with live match highlighting, describe what you're trying to match in plain English to get a starting pattern, or paste in an existing regex to get a plain-English breakdown of what each group and token actually does.",
 		icon: Regex,
 	},
 	{
 		slug: "database",
 		name: "Database",
 		description: "Format and validate SQL, and convert between formats.",
+		longDescription:
+			"A SQL query that works is often still hard to review once it's been minified onto one line or nested a few nested subqueries deep. The SQL Formatter re-indents a query with consistent casing and line breaks so joins, subqueries, and conditions are easy to scan in a code review or a query log.",
 		icon: Database,
 	},
 	{
 		slug: "web",
 		name: "Web",
 		description: "Encode, decode, and format everyday web formats.",
+		longDescription:
+			"Before shipping a page or an API publicly, it's worth checking the parts that are easy to get wrong and hard to notice from the browser alone. The Website Security Audit checks a public URL's HTTPS setup, security headers, cookie flags, CSP, and CORS configuration, and explains what each finding means and why it matters.",
 		icon: Globe,
 	},
 	{
 		slug: "utilities",
 		name: "Utilities",
 		description: "Generators and converters for common dev tasks.",
+		longDescription:
+			"A small set of everyday tasks that don't belong to any one data format: converting between Unix timestamps and human-readable dates across timezones, and diffing two versions of code or text line-by-line to see exactly what changed.",
 		icon: Wrench,
 	},
 	{
 		slug: "devops",
 		name: "DevOps",
 		description: "Config generators for servers and containers.",
+		longDescription:
+			"Server and container config files have strict, easy-to-typo syntax and are rarely written from scratch — these generators build a starting cron schedule, .htaccess rule set, Nginx server block, or docker-compose.yml from a form instead of a blank file, and the Cron Parser explains what an existing schedule expression actually means in plain English.",
 		icon: Container,
 	},
 ];

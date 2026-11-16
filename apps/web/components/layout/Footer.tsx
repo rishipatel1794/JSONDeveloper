@@ -4,6 +4,7 @@ import { Braces } from "lucide-react";
 import { productConfig } from "@repo/config";
 
 import { GitHubIcon } from "@/components/icons/GitHubIcon";
+import { CookiePreferencesLink } from "@/components/consent/CookiePreferencesLink";
 
 interface FooterLink {
 	label: string;
@@ -103,8 +104,11 @@ export function Footer() {
 					))}
 				</div>
 
-				<div className="mt-10 border-t border-border-subtle pt-6 text-sm text-subtle-foreground">
-					© {year} {productConfig.name}. All rights reserved.
+				<div className="mt-10 flex flex-col gap-2 border-t border-border-subtle pt-6 text-sm text-subtle-foreground sm:flex-row sm:items-center sm:justify-between">
+					<span>
+						© {year} {productConfig.name}. All rights reserved.
+					</span>
+					{productConfig.adsenseClientId && <CookiePreferencesLink />}
 				</div>
 			</div>
 		</footer>

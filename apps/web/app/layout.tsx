@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import Script from "next/script";
+
+import { productConfig } from "@repo/config";
 
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { ConsentBanner } from "@/components/consent/ConsentBanner";
 import { absoluteUrl, defaultKeywords, getOrganizationJsonLd, getWebsiteJsonLd, siteDescription, siteName, siteUrl } from "@/lib/seo";
 
 import "./globals.css";
@@ -69,6 +73,7 @@ export default function RootLayout({
 }>) {
 	const organizationJsonLd = getOrganizationJsonLd();
 	const websiteJsonLd = getWebsiteJsonLd();
+	const adsenseClientId = productConfig.adsenseClientId;
 
 	return (
 		<html lang="en" className={`${inter.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
@@ -81,11 +86,30 @@ export default function RootLayout({
 				/>
 				<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }} />
 				<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }} />
+				{adsenseClientId && (
+					<script
+						// Runs before AdSense's own script (below) so the personalization flag it reads on
+						// load reflects this visitor's saved choice. No choice yet ("jd-ad-consent" unset,
+						// e.g. first visit) defaults to non-personalized — see components/consent/ConsentBanner.tsx.
+						dangerouslySetInnerHTML={{
+							__html: `try{var c=localStorage.getItem("jd-ad-consent");(window.adsbygoogle=window.adsbygoogle||[]).requestNonPersonalizedAds=c==="accepted"?0:1}catch(e){(window.adsbygoogle=window.adsbygoogle||[]).requestNonPersonalizedAds=1}`,
+						}}
+					/>
+				)}
 			</head>
 			<body className="flex min-h-screen flex-col antialiased">
+				{adsenseClientId && (
+					<Script
+						async
+						src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsenseClientId}`}
+						crossOrigin="anonymous"
+						strategy="afterInteractive"
+					/>
+				)}
 				<Navbar />
 				<div className="flex-1">{children}</div>
 				<Footer />
+				{adsenseClientId && <ConsentBanner />}
 			</body>
 		</html>
 	);
