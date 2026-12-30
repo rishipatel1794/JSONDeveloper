@@ -23,6 +23,7 @@ async function runScriptAgainst({ rawText, contentType = "application/json", sto
 	const syncSetCalls = [];
 	window.chrome = {
 		runtime: {
+			getURL: path => new URL(`../${path}`, import.meta.url).href,
 			sendMessage: (message, callback) => {
 				sentMessages.push(message);
 				if (callback) callback({ success: true });
@@ -40,7 +41,7 @@ async function runScriptAgainst({ rawText, contentType = "application/json", sto
 	};
 
 	const context = vm.createContext(window);
-	vm.runInContext(scriptSource, context);
+	vm.runInContext(scriptSource, context, { importModuleDynamically: vm.constants.USE_MAIN_CONTEXT_DEFAULT_LOADER });
 
 	// The script's top-level IIFE is `async` (it awaits a chrome.storage.sync.get call) — flush the
 	// microtask/macrotask queue so its DOM mutations have actually happened before we assert on them.
@@ -212,5 +213,67 @@ describe("json-viewer content script", () => {
 		const { document, sentMessages } = await runScriptAgainst({ rawText: JSON.stringify({ a: 1 }), storedPreferences: { autoFormat: false } });
 		assert.equal(document.getElementById("jd-json-viewer-root"), null);
 		assert.equal(sentMessages.length, 0);
+	});
+
+	it("keeps working quietly after the extension is reloaded under an open tab", async () => {
+		const { document, window } = await runScriptAgainst({ rawText: JSON.stringify({ a: 1 }) });
+		const invalidated = () => {
+			throw new Error("Extension context invalidated.");
+		};
+		window.chrome.runtime.sendMessage = invalidated;
+		window.chrome.storage = { sync: { get: invalidated, set: invalidated }, local: { get: invalidated, set: invalidated } };
+
+		// An unhandled error or rejection from any of these would fail this test.
+		window.dispatchEvent(new window.Event("pagehide"));
+		const openBtn = getBtn(document, "Open in JSONDeveloper");
+		openBtn.dispatchEvent(new window.Event("click", { bubbles: true }));
+		assert.match(openBtn.textContent, /Reload this page/);
+
+		const themeSelect = document.querySelector(".jd-settings-row select");
+		themeSelect.value = "dracula";
+		themeSelect.dispatchEvent(new window.Event("change"));
+		await new Promise(resolve => setTimeout(resolve, 20));
+		assert.equal(document.getElementById("jd-json-viewer-root").dataset.jdTheme, "dracula");
+	});
+
+	it("opens filter results that are objects or lists", async () => {
+		const rows = [{ type: "amendment", by: { name: "Sam" } }, { type: "amendment", by: { name: "Lee" } }, { type: "new" }];
+		const { document, window } = await runScriptAgainst({ rawText: JSON.stringify({ rows }) });
+		getBtn(document, "Filter").dispatchEvent(new window.Event("click", { bubbles: true }));
+		await new Promise(resolve => setTimeout(resolve, 50));
+		const search = query => {
+			const input = document.querySelector("input[role=combobox]");
+			input.value = query;
+			input.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter" }));
+			return [...document.querySelectorAll("button.jd-result-row")];
+		};
+
+		const results = search('$.rows[?(@.type contains "amend")]');
+		assert.equal(results.length, 2);
+		assert.equal(document.querySelector(".jd-result-tree"), null);
+		results[1].click();
+		const tree = document.querySelector(".jd-result-tree");
+		assert.match(tree.textContent, /name: "Lee"/);
+		results[1].click();
+		assert.equal(tree.hidden, true);
+
+		assert.equal(search("$.rows[2]")[0].getAttribute("aria-expanded"), "true");
+	});
+
+	it("loads a tool only when its tab is opened, and only once", async () => {
+		const { document, window } = await runScriptAgainst({ rawText: JSON.stringify({ a: 1 }) });
+		assert.equal(document.querySelectorAll(".jd-tool > *").length, 0);
+
+		for (let click = 0; click < 2; click++) {
+			getBtn(document, "Code").dispatchEvent(new window.Event("click", { bubbles: true }));
+			await new Promise(resolve => setTimeout(resolve, 50));
+		}
+		const outputs = document.querySelectorAll(".jd-tool .jd-raw");
+		assert.equal(outputs.length, 1);
+		assert.match(outputs[0].textContent, /a: number;/);
+		assert.equal(document.querySelector(".jd-tree").style.display, "none");
+
+		getBtn(document, "Tree").dispatchEvent(new window.Event("click", { bubbles: true }));
+		assert.equal(document.querySelector(".jd-tree").style.display, "");
 	});
 });

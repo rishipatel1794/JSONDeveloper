@@ -31,6 +31,7 @@
 	flex-direction: column;
 	z-index: 2147483647;
 	overflow: hidden;
+	scrollbar-color: var(--border) var(--background);
 	-webkit-font-smoothing: antialiased;
 }
 
@@ -167,7 +168,9 @@
 #jd-json-viewer-root .jd-btn:focus-visible,
 #jd-json-viewer-root .jd-row:focus-visible,
 #jd-json-viewer-root select:focus-visible,
-#jd-json-viewer-root .jd-string-toggle:focus-visible {
+#jd-json-viewer-root .jd-string-toggle:focus-visible,
+#jd-json-viewer-root .jd-input:focus-visible,
+#jd-json-viewer-root .jd-diff-expand:focus-visible {
 	outline: 2px solid var(--accent-color);
 	outline-offset: 1px;
 }
@@ -332,4 +335,246 @@
 #jd-json-viewer-root .jd-empty-state {
 	color: var(--text-secondary);
 	padding: 24px 4px;
+}
+
+/* Tools: Filter, Code, Diff (markup built by src/features/*.js) */
+
+#jd-json-viewer-root .jd-btn:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+#jd-json-viewer-root .jd-tool-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 10px;
+}
+
+#jd-json-viewer-root .jd-input {
+	box-sizing: border-box;
+	flex: 1 1 260px;
+	min-width: 0;
+	background: var(--surface);
+	color: var(--text-primary);
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	padding: 7px 10px;
+	font: inherit;
+}
+
+#jd-json-viewer-root .jd-input::placeholder {
+	color: var(--text-secondary);
+	opacity: 1;
+}
+
+#jd-json-viewer-root .jd-diff-input {
+	display: block;
+	width: 100%;
+	height: 140px;
+	margin-bottom: 10px;
+	resize: vertical;
+}
+
+#jd-json-viewer-root .jd-tool-status {
+	color: var(--text-secondary);
+	margin-bottom: 8px;
+}
+
+#jd-json-viewer-root .jd-tool-bar .jd-tool-status {
+	margin-bottom: 0;
+}
+
+#jd-json-viewer-root .jd-tool-status.jd-tool-error {
+	color: var(--error-color);
+}
+
+#jd-json-viewer-root .jd-token-keyword {
+	color: var(--boolean-color);
+}
+
+#jd-json-viewer-root .jd-token-primitive {
+	color: var(--string-color);
+}
+
+#jd-json-viewer-root .jd-token-type {
+	color: var(--number-color);
+}
+
+#jd-json-viewer-root .jd-combo {
+	position: relative;
+	display: flex;
+	flex: 1 1 260px;
+	min-width: 0;
+}
+
+#jd-json-viewer-root .jd-suggestions {
+	position: absolute;
+	top: calc(100% + 4px);
+	left: 0;
+	right: 0;
+	z-index: 1;
+	max-height: 320px;
+	overflow: auto;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+#jd-json-viewer-root .jd-suggestions[hidden] {
+	display: none;
+}
+
+#jd-json-viewer-root .jd-suggestion {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 0 16px;
+	box-sizing: border-box;
+	width: 100%;
+	padding: 5px 10px;
+	background: none;
+	color: var(--text-primary);
+	border: none;
+	font: inherit;
+	text-align: left;
+	overflow-wrap: anywhere;
+	cursor: pointer;
+}
+
+#jd-json-viewer-root .jd-suggestion:hover,
+#jd-json-viewer-root .jd-suggestion:focus-visible,
+#jd-json-viewer-root .jd-suggestion[aria-selected="true"] {
+	background: var(--surface-hover);
+}
+
+#jd-json-viewer-root .jd-suggestion:focus-visible,
+#jd-json-viewer-root .jd-suggestion[aria-selected="true"] {
+	outline: 2px solid var(--accent-color);
+	outline-offset: -2px;
+}
+
+#jd-json-viewer-root .jd-suggestion-query {
+	color: var(--key-color);
+}
+
+#jd-json-viewer-root .jd-suggestion-hint {
+	color: var(--text-secondary);
+}
+
+#jd-json-viewer-root .jd-builder {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 8px;
+	margin-bottom: 10px;
+	color: var(--text-secondary);
+}
+
+#jd-json-viewer-root .jd-builder .jd-input {
+	flex: 0 1 auto;
+	max-width: 220px;
+	padding: 5px 8px;
+}
+
+#jd-json-viewer-root .jd-builder .jd-input[hidden] {
+	display: none;
+}
+
+#jd-json-viewer-root .jd-result-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 8px;
+	box-sizing: border-box;
+	width: 100%;
+	padding: 3px 6px;
+	background: none;
+	color: inherit;
+	border: none;
+	border-bottom: 1px solid var(--border);
+	font: inherit;
+	text-align: left;
+	overflow-wrap: anywhere;
+}
+
+#jd-json-viewer-root button.jd-result-row {
+	cursor: pointer;
+}
+
+#jd-json-viewer-root button.jd-result-row:hover {
+	background: var(--surface-hover);
+}
+
+#jd-json-viewer-root button.jd-result-row:focus-visible {
+	outline: 2px solid var(--accent-color);
+	outline-offset: -2px;
+}
+
+#jd-json-viewer-root .jd-result-tree {
+	margin-left: 20px;
+	padding: 4px 0;
+	border-bottom: 1px solid var(--border);
+}
+
+#jd-json-viewer-root .jd-diff {
+	border: 1px solid var(--border);
+	border-radius: 6px;
+	overflow: hidden;
+}
+
+#jd-json-viewer-root .jd-diff:empty {
+	display: none;
+}
+
+#jd-json-viewer-root .jd-diff-row {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+}
+
+#jd-json-viewer-root .jd-diff-cell {
+	min-width: 0;
+	padding: 0 8px;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+#jd-json-viewer-root .jd-diff-cell + .jd-diff-cell {
+	border-left: 1px solid var(--border);
+}
+
+#jd-json-viewer-root .jd-diff-header {
+	background: var(--surface);
+	color: var(--text-secondary);
+	border-bottom: 1px solid var(--border);
+}
+
+/* The -, + and ~ markers carry the meaning; these colors only reinforce it. */
+#jd-json-viewer-root .jd-diff-removed .jd-diff-cell:not(.jd-diff-blank) {
+	background: rgba(239, 68, 68, 0.18);
+}
+
+#jd-json-viewer-root .jd-diff-added .jd-diff-cell:not(.jd-diff-blank) {
+	background: rgba(34, 197, 94, 0.18);
+}
+
+#jd-json-viewer-root .jd-diff-changed .jd-diff-cell:not(.jd-diff-blank) {
+	background: rgba(245, 158, 11, 0.18);
+}
+
+#jd-json-viewer-root .jd-diff-blank {
+	background: var(--surface);
+}
+
+#jd-json-viewer-root .jd-diff-expand {
+	display: block;
+	width: 100%;
+	padding: 3px 8px;
+	background: var(--surface);
+	color: var(--accent-color);
+	border: none;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
 }

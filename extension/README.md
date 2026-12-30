@@ -22,6 +22,14 @@ extension/
       json-viewer.css          Its styling
       editor-bridge.js         Runs only on jsondeveloper.com/visualizer — delivers a pending
                                  transfer from chrome.storage into the page
+    features/                Viewer tools, each loaded only when its tab is first opened
+      filter.js                Filter tab: search box, suggestions, filter form, results
+      query.js                 Text search and JSONPath / jq-style query engine
+      suggest.js               Suggestions and form choices derived from the response
+      codegen.js               TypeScript interfaces and Zod schemas
+      diff.js                  Structural diff against pasted JSON
+      highlight.js             Theme-colored syntax highlighting for Code and Diff
+      dom.js                   Small DOM helpers the tools share
     popup/
       popup.html / .js / .css  The toolbar popup
     shared/
@@ -62,6 +70,25 @@ put the JSON in a URL or browser history. Instead:
    `apps/web/lib/tools/json-visualizer/extensionBridge.ts` for the validation logic.
 
 A payload larger than 2MB is rejected with a clear message rather than silently failing.
+
+### Filter, Code and Diff
+
+The viewer's toolbar has three tools beside Tree and Raw. All of them run locally in the tab.
+`json-viewer.js` loads each one with a dynamic `import()` the first time it is opened, so an ordinary
+JSON page never downloads or parses them. That import is why `src/features/*.js` is listed under
+`web_accessible_resources`; a side effect is that a website could detect that the extension is
+installed.
+
+- **Filter**: plain text searches keys and values. A query starting with `$` or `.` is a path:
+  `.key`, `["key"]`, `[0]`, `[-1]`, `[1:3]`, `[*]` or `[]`, `..key`, `[0,2]`, and filters such as
+  `[?(@.price < 10 && @.tag == "a")]`. `contains` is an extra, case-insensitive text operator:
+  `[?(@.name contains "abc")]`. jq pipes and functions are not supported. Paths are parsed by hand and
+  never evaluated as JavaScript. For people who don't know the syntax, the tool shows examples made
+  from the current response, suggests keys while typing, and has a form that writes the path.
+- **Code**: TypeScript or Zod for the current response. The logic is ported from
+  `apps/web/lib/tools/json-validator/`, so type-inference changes there need repeating here.
+- **Diff**: compares the page with pasted JSON. Object key order is ignored and array items are
+  aligned, so inserting or removing one doesn't mark the rest as changed.
 
 ## Typography and themes
 
@@ -109,11 +136,10 @@ errors always replace the button's own text (e.g. "Copy failed") rather than rel
 | Permission | Reason |
 |---|---|
 | `storage` | Remembers your auto-format/theme preference, and briefly holds a JSON payload during an editor hand-off. |
-| `activeTab` | Lets the popup act on the tab you're viewing without requesting access to every open tab. |
-| `host_permissions: https://jsondeveloper.com/*` | The *only* site the editor-bridge content script is allowed to run on. No other website is granted any access. |
+| Content script on all `http(s)` pages | JSON can be served from any address, so the detector has to load everywhere. It exits immediately unless the page itself is a JSON document. Chrome describes this at install time as access to all websites. |
 
-The JSON-detector content script itself needs no special host permission beyond the standard
-`content_scripts.matches` declaration — it never calls a privileged API against the page it runs on.
+No `host_permissions` are requested: `content_scripts.matches` is enough to run both content scripts,
+and the editor bridge is limited to `https://jsondeveloper.com/visualizer`.
 
 ## Privacy
 
@@ -177,16 +203,6 @@ confirm Chrome's default (unformatted) view is shown instead.
 
 ## Chrome Web Store preparation
 
-Not yet published. Before submitting:
-
-1. Bump `"version"` in `manifest.json` following semver.
-2. Prepare store listing assets: a 128×128 icon (already in `icons/icon128.png`), at least one
-   1280×800 or 640×400 screenshot of the formatted viewer and the popup, and a short + detailed
-   description (the feature list in this README is a good starting point).
-3. Fill out the Chrome Web Store's required privacy practices disclosure — per the Privacy section
-   above, this extension does not collect or transmit user data, which should be declared accurately
-   in the "Single Purpose" and "Permission justification" fields reviewers check explicitly.
-4. Zip the `extension/` folder's contents (not the folder itself) and upload via the
-   [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole).
-5. Replace the "Get the source on GitHub" link on `jsondeveloper.com/extension` with the published
-   Chrome Web Store listing URL once approved.
+Not yet published. `store/` holds everything the listing needs: the step-by-step manual
+(`publishing-manual.pdf`), the text to paste (`listing.md`), the images, and the upload ZIP. It is not
+part of the extension; the ZIP contains only `manifest.json`, `icons/` and `src/`.

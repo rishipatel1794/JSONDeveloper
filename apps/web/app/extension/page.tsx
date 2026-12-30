@@ -19,6 +19,10 @@ const FEATURES = [
 		body: "Navigate directly to a URL that returns raw JSON — an API endpoint, a .json file — and the extension replaces Chrome's plain-text view with a syntax-highlighted, collapsible tree. Raw and formatted views are both one click away.",
 	},
 	{
+		title: "Filter, generate code, and compare",
+		body: "Search a response or query it with a JSONPath-style path, turn it into TypeScript interfaces or Zod schemas, and compare it side by side with JSON you paste in. It all runs locally in your browser tab.",
+	},
+	{
 		title: "One-click editor hand-off",
 		body: `Click "Open in ${productConfig.name}" from any detected JSON page to send it straight to the Visualizer — no copy-pasting. The transfer never touches the URL or your browsing history.`,
 	},
@@ -30,8 +34,7 @@ const FEATURES = [
 
 const PERMISSIONS = [
 	{ name: "storage", reason: "Remembers your auto-format and theme preferences, and briefly holds a JSON payload while it's handed off to the editor." },
-	{ name: "activeTab", reason: "Lets the popup act on the page you're currently viewing without requesting access to every open tab." },
-	{ name: `Host access to ${productConfig.url.replace(/^https?:\/\//, "")}`, reason: "Only this site can receive a JSON hand-off from the extension — no other website is granted any access." },
+	{ name: "Access to websites", reason: "JSON can be served from any address, so the extension checks each page you open. It stops immediately unless the page itself is a JSON document, and it never sends page content to a server." },
 ];
 
 export default function ExtensionPage() {

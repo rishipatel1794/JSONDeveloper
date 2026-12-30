@@ -8,6 +8,14 @@
 	const PREFERENCES_KEY = "preferences";
 	const LONG_STRING_PREVIEW_LENGTH = 80;
 
+	// Each tool is its own ES module under src/features/, imported the first time its tab is opened so
+	// a JSON page that never uses them pays nothing for them.
+	const TOOLS = [
+		{ id: "filter", label: "Filter", title: "Search keys and values, or query with a JSONPath / jq-style path" },
+		{ id: "codegen", label: "Code", title: "Generate TypeScript interfaces or Zod schemas" },
+		{ id: "diff", label: "Diff", title: "Compare this response with pasted JSON" },
+	];
+
 	const DEFAULT_PREFERENCES = {
 		autoFormat: true,
 		theme: "midnight-teal",
@@ -127,10 +135,23 @@
 	const preferences = await loadPreferences();
 	if (preferences.autoFormat === false) return; // explicitly disabled in the popup — defaults to on when unset
 
-	chrome.runtime.sendMessage({ type: "JSON_PAGE_DETECTED" });
-	window.addEventListener("pagehide", () => chrome.runtime.sendMessage({ type: "JSON_PAGE_CLEARED" }), { once: true });
+	void notifyBackground("JSON_PAGE_DETECTED");
+	window.addEventListener("pagehide", () => void notifyBackground("JSON_PAGE_CLEARED"), { once: true });
 
 	renderViewer(parsed, rawText, preferences);
+
+	/**
+	 * Updates the toolbar badge. Reloading or updating the extension orphans this script in tabs that are
+	 * already open, and every chrome.* call then throws "Extension context invalidated". A missed badge
+	 * update doesn't matter, so that is ignored here.
+	 */
+	async function notifyBackground(type) {
+		try {
+			await chrome.runtime.sendMessage({ type });
+		} catch {
+			// Orphaned script, see above.
+		}
+	}
 
 	/** Reads preferences via sync, falling back to local storage if sync is unavailable/rejects. */
 	async function loadPreferences() {
@@ -148,7 +169,11 @@
 		try {
 			await chrome.storage.sync.set({ [PREFERENCES_KEY]: next });
 		} catch {
-			await chrome.storage.local.set({ [PREFERENCES_KEY]: next });
+			try {
+				await chrome.storage.local.set({ [PREFERENCES_KEY]: next });
+			} catch {
+				// Orphaned script (see notifyBackground): the choice still applies to this page, unsaved.
+			}
 		}
 		return next;
 	}
@@ -308,6 +333,9 @@
 		const rawBtn = button("Raw", false);
 		modeToggle.append(treeBtn, rawBtn);
 
+		const toolGroup = document.createElement("div");
+		toolGroup.className = "jd-mode-toggle";
+
 		const expandAllBtn = button("Expand All", false);
 		const collapseAllBtn = button("Collapse All", false);
 		const viewGroup = document.createElement("div");
@@ -325,7 +353,7 @@
 		const openBtn = button("Open in JSONDeveloper", false);
 		openBtn.classList.add("jd-primary");
 
-		toolbar.append(brand, modeToggle, viewGroup, spacer, copyBtn, downloadBtn, settingsWrap, openBtn);
+		toolbar.append(brand, modeToggle, toolGroup, viewGroup, spacer, copyBtn, downloadBtn, settingsWrap, openBtn);
 
 		const content = document.createElement("div");
 		content.className = "jd-content";
@@ -357,14 +385,49 @@
 		document.body.appendChild(root);
 		document.title = `{ } JSON — ${document.title || location.pathname}`;
 
-		treeBtn.addEventListener("click", () => setMode(true));
-		rawBtn.addEventListener("click", () => setMode(false));
+		const views = [
+			{ btn: treeBtn, element: treeView },
+			{ btn: rawBtn, element: rawView },
+		];
+		for (const tool of TOOLS) {
+			const btn = button(tool.label, false);
+			btn.title = tool.title;
+			toolGroup.appendChild(btn);
 
-		function setMode(showTree) {
-			treeView.style.display = showTree ? "" : "none";
-			rawView.style.display = showTree ? "none" : "";
-			treeBtn.classList.toggle("jd-active", showTree);
-			rawBtn.classList.toggle("jd-active", !showTree);
+			const panel = document.createElement("div");
+			panel.className = "jd-tool";
+			panel.style.display = "none";
+			content.appendChild(panel);
+
+			views.push({ btn, element: panel, load: () => loadTool(tool, panel) });
+		}
+
+		for (const view of views) {
+			view.btn.addEventListener("click", () => {
+				for (const other of views) {
+					other.element.style.display = other === view ? "" : "none";
+					other.btn.classList.toggle("jd-active", other === view);
+				}
+				// Expand/Collapse only act on the tree.
+				viewGroup.style.display = view.element === treeView ? "" : "none";
+				if (view.load) void view.load();
+			});
+		}
+
+		async function loadTool(tool, panel) {
+			if (panel.dataset.jdState) return; // already loading or loaded
+			panel.dataset.jdState = "loading";
+			panel.textContent = "Loading…";
+			try {
+				const { mount } = await import(chrome.runtime.getURL(`src/features/${tool.id}.js`));
+				panel.textContent = "";
+				mount(panel, value, { buildTreeNode });
+				panel.dataset.jdState = "ready";
+			} catch {
+				// Usually the extension was updated while this tab was open, which orphans this script.
+				panel.textContent = `Couldn't open ${tool.label}. Reload the page and try again.`;
+				delete panel.dataset.jdState;
+			}
 		}
 
 		expandAllBtn.addEventListener("click", () => {
@@ -395,9 +458,13 @@
 		});
 
 		openBtn.addEventListener("click", () => {
-			chrome.runtime.sendMessage({ type: "OPEN_IN_EDITOR", json: raw, sourceUrl: location.href }, response => {
-				if (response && response.success === false) flash(openBtn, response.error, true);
-			});
+			try {
+				chrome.runtime.sendMessage({ type: "OPEN_IN_EDITOR", json: raw, sourceUrl: location.href }, response => {
+					if (response && response.success === false) flash(openBtn, response.error, true);
+				});
+			} catch {
+				flash(openBtn, "Extension updated. Reload this page", true);
+			}
 		});
 
 		function button(label, active) {

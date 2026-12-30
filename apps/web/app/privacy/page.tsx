@@ -6,7 +6,7 @@ import { createPageMetadata } from "@/lib/seo";
 import { ToolPageHeader } from "@/components/tools/shared/ToolPageHeader";
 
 const CONTACT_EMAIL = "rishipatel1794@gmail.com";
-const LAST_UPDATED = "November 3, 2026";
+const LAST_UPDATED = "December 29, 2026";
 
 export const metadata = createPageMetadata({
 	title: "Privacy Policy",
@@ -26,6 +26,10 @@ const SECTIONS = [
 	{
 		title: "What's stored on your device",
 		body: "Some tools save small amounts of data locally in your browser, using localStorage or IndexedDB, so your work survives a page refresh — for example, the API Client's saved requests, or the Timestamp Converter's recent history. This data lives only in your browser, is never transmitted anywhere, and can be cleared at any time from your browser's site settings.",
+	},
+	{
+		title: "The Chrome extension",
+		body: `The ${productConfig.name} Chrome extension checks whether each page you open is a raw JSON document, and does nothing on any other page. JSON is formatted, searched, converted, and compared entirely on your device; the extension never sends it to us or anyone else, and collects no browsing history. Your display preferences are saved in Chrome's storage, which Chrome may sync between your own devices if you have sync turned on. When you choose to open JSON in our editor, it is held briefly in the extension's local storage, passed directly to the editor tab in your browser, and then deleted. The extension's use of information complies with the Chrome Web Store User Data Policy, including the Limited Use requirements.`,
 	},
 	{
 		title: "Analytics",
